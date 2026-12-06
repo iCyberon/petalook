@@ -20,7 +20,11 @@ impl Extent {
         };
         let upper = self.fit_scale(maximum);
         let lower = self.fit_scale(minimum).min(1.).min(upper);
-        self.scaled(zoom.clamp(lower, upper))
+        let frame = self.scaled(zoom.max(lower));
+        Self {
+            width: frame.width.min(maximum.width),
+            height: frame.height.min(maximum.height),
+        }
     }
 }
 #[cfg(test)]
@@ -51,12 +55,13 @@ mod tests {
             }
         );
         assert_eq!(
-            IMAGE.frame_at(2., SCREEN),
+            IMAGE.frame_at(1.2, SCREEN),
             Extent {
-                width: 1350.,
+                width: 1440.,
                 height: 900.
             }
         );
+        assert_eq!(IMAGE.frame_at(2., SCREEN), SCREEN);
         assert_eq!(
             IMAGE.scaled(2.),
             Extent {
@@ -80,14 +85,49 @@ mod tests {
         };
         let frame = panorama.frame_at(1., SCREEN);
         assert!((frame.width - 1500.).abs() < 0.001);
-        assert!((frame.height - 15.).abs() < 0.001);
+        assert!((frame.height - 100.).abs() < 0.001);
         let portrait = Extent {
             width: 100.,
             height: 10000.,
         };
         let frame = portrait.frame_at(1., SCREEN);
-        assert!((frame.width - 9.).abs() < 0.001);
+        assert!((frame.width - 100.).abs() < 0.001);
         assert!((frame.height - 900.).abs() < 0.001);
+    }
+    #[test]
+    fn tall_image_keeps_widening_at_height_limit() {
+        let portrait = Extent {
+            width: 600.,
+            height: 6000.,
+        };
+        for (zoom, width, height) in [
+            (0.15, 90., 900.),
+            (0.3, 180., 900.),
+            (1., 600., 900.),
+            (4., 1500., 900.),
+            (0.1, 60., 600.),
+        ] {
+            let frame = portrait.frame_at(zoom, SCREEN);
+            assert!((frame.width - width).abs() < 0.001);
+            assert!((frame.height - height).abs() < 0.001);
+        }
+    }
+    #[test]
+    fn wide_image_keeps_growing_at_width_limit() {
+        let panorama = Extent {
+            width: 6000.,
+            height: 600.,
+        };
+        for (zoom, width, height) in [
+            (0.25, 1500., 150.),
+            (0.5, 1500., 300.),
+            (2., 1500., 900.),
+            (0.125, 750., 75.),
+        ] {
+            let frame = panorama.frame_at(zoom, SCREEN);
+            assert!((frame.width - width).abs() < 0.001);
+            assert!((frame.height - height).abs() < 0.001);
+        }
     }
     #[test]
     fn fit_preserves_aspect_and_matches_limiting_dimension() {

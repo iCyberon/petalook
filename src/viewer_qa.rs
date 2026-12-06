@@ -51,6 +51,7 @@ pub(super) fn run_fit(window: &Window, cx: &mut Context<Viewer>) {
             ("02-tall.png", 400, 1200, [54, 161, 151, 255]),
             ("03-square.png", 1200, 1200, [75, 130, 205, 255]),
             ("04-panorama.png", 1200, 120, [182, 92, 146, 255]),
+            ("05-long.png", 400, 6000, [54, 161, 151, 255]),
         ];
         let mut paths = Vec::new();
         for (name, width, height, color) in cases {
@@ -156,7 +157,40 @@ pub(super) fn run_fit(window: &Window, cx: &mut Context<Viewer>) {
             assert!((f32::from(window.viewport_size().height) - view.fit_window_size.height).abs() <= 1.);
             assert!(view.overflowing(window));
         }).unwrap();
+        for index in [4, 3] {
+            this.update_in(cx, |view, window, cx| {
+                view.navigate(index - view.index as i32, window, cx);
+            }).unwrap();
+            Timer::after(Duration::from_secs(1)).await;
+            let fit = this.update_in(cx, |view, window, _| {
+                assert!(!view.loading && !view.transitioning);
+                view.media_extent(window).unwrap().fit_scale(native::available_size(window))
+            }).unwrap();
+            for factor in [1., 1.2, 2., 0.8] {
+                this.update_in(cx, |view, window, cx| {
+                    view.set_zoom(fit * factor, window, cx);
+                }).unwrap();
+                Timer::after(Duration::from_millis(400)).await;
+                this.update_in(cx, |view, window, _| {
+                    let screen = native::available_size(window);
+                    let viewport = window.viewport_size();
+                    let bounds = view.media_bounds(window);
+                    let (free_axis, media_free_axis, capped_axis, limit) = if index == 4 {
+                        (viewport.width, bounds.size.width, viewport.height, screen.height)
+                    } else {
+                        (viewport.height, bounds.size.height, viewport.width, screen.width)
+                    };
+                    assert!((f32::from(free_axis - media_free_axis)).abs() <= 1.,
+                        "window stopped growing on its unconstrained axis");
+                    assert!((f32::from(capped_axis) - limit * factor.min(1.)).abs() <= 1.);
+                    assert_eq!(view.overflowing(window), factor > 1.);
+                    assert_eq!(native::fit_size(), view.fit_window_size);
+                    assert!(view.pan.x.abs() <= px(0.6) && view.pan.y.abs() <= px(0.6));
+                }).unwrap();
+            }
+        }
         native::save_fit_size(saved_maximum);
+        eprintln!("FIT QA: tall and wide images grow on the free axis, overflow on the capped axis, and shrink back to fit");
         eprintln!("FIT QA: zoom limits persist, apply to the next aspect ratio and stop at the screen boundary");
         eprintln!("ALL FIT CHECKS PASSED");
     })

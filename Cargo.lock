@@ -3701,6 +3701,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
+name = "petalook"
+version = "0.1.2"
+dependencies = [
+ "anyhow",
+ "async-channel 2.5.0",
+ "cc",
+ "core-foundation 0.10.0",
+ "core-video",
+ "gpui",
+ "image",
+ "raw-window-handle",
+ "smallvec",
+ "url",
+]
+
+[[package]]
 name = "pico-args"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5067,22 +5083,6 @@ name = "subtle"
 version = "2.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
-
-[[package]]
-name = "petalook"
-version = "0.1.1"
-dependencies = [
- "anyhow",
- "async-channel 2.5.0",
- "cc",
- "core-foundation 0.10.0",
- "core-video",
- "gpui",
- "image",
- "raw-window-handle",
- "smallvec",
- "url",
-]
 
 [[package]]
 name = "sval"
